@@ -28,11 +28,12 @@ Say clearly in the user’s language (example in English):
 
 User may forget to save — treat write-back as **your** job to propose, not theirs to remember.
 
-1. Mid-session durable fact → `brain active --set "…"` (scratch note).
-2. Do **not** silently `brain add` / `brain remember` unless the user asked to write.
-3. When wrapping useful work → **always ask** (user’s language): save to Brain? Offer a ready draft: `brain add <slug> --tldr "…" [--hub auto]` (TL;DR ≤5 lines) and/or one-line `brain remember`.
-4. On yes → write; optional `brain recipe run after-session`. No large essays in the vault.
-5. After protocol/snippet changes: `brain agents install`.
+1. Session focus → `brain active --focus "…"` (rewrites `## Зараз` + date). If focus date **>7d** / `STALE:` → do not trust `## Зараз`; ask or use last scratch lines.
+2. Mid-session scratch → `brain active --set "…"` (does **not** refresh focus date).
+3. Do **not** silently `brain add` / `brain remember` unless the user asked to write.
+4. When wrapping useful work → **always ask** (user’s language): save to Brain? Offer a ready draft: `brain add <slug> --tldr "…" [--hub auto]` (TL;DR ≤5 lines) and/or one-line `brain remember`.
+5. On yes → write; optional `brain recipe run after-session`. No large essays in the vault.
+6. After protocol/snippet changes: `brain agents install`.
 
 ## Security boundaries
 

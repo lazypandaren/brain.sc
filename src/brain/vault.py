@@ -21,10 +21,11 @@ Cross-device knowledge vault. **Do not scan the whole tree.**
 ## Protocol (token economy)
 
 1. Read this file + `core/active.md` (optional: last lines of `core/memory.md`).
-2. Prefer `index/catalog.md` or `brain search <query>` — never list all of `cards/`.
-3. Open **at most 1–3** cards (`brain get <slug>`). Prefer TL;DR.
-4. Never read `_raw/` or `secure/*.enc` (agent must not ask for master password).
-5. New durable fact → `brain add`. After a session → `brain recipe run after-session`.
+2. If active focus date is older than 7 days / `STALE:` → do not trust `## Зараз`; refresh with `brain active --focus`.
+3. Prefer `index/catalog.md` or `brain search <query>` — never list all of `cards/`.
+4. Open **at most 1–3** cards (`brain get <slug>`). Prefer TL;DR.
+5. Never read `_raw/` or `secure/*.enc` (agent must not ask for master password).
+6. New durable fact → `brain add`. After a session → `brain recipe run after-session`.
 
 ## Layout
 
@@ -41,17 +42,22 @@ Path: `brain set-root` or UI Settings. Models: `AGENTS.md` / `CLAUDE.md`. See to
 
 ACTIVE_MD = """# Active focus
 
-Останнє оновлення: (set via `brain active`)
+Останнє оновлення: (set via `brain active --focus`)
 
 ## Зараз
 
-- Налаштувати шлях vault на новому пристрої (`brain init` / UI Settings)
-- Додавати атомарні картки з TL;DR
+1. Налаштувати шлях vault на новому пристрої (`brain init` / UI Settings)
+2. Додавати атомарні картки з TL;DR
 
 ## Не чіпати
 
 - `_raw/`
 - `secure/` без локального unlock
+- vault plaintext secrets / PEM
+
+## Scratch (append via `brain active --set`)
+
+_empty_
 """
 
 PROJECTS_MD = """# Projects

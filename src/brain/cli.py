@@ -83,8 +83,28 @@ def main(argv: list[str] | None = None) -> int:
     p_unlink.add_argument("a")
     p_unlink.add_argument("b")
 
-    p_active = sub.add_parser("active", help="Show or set active note line")
-    p_active.add_argument("--set", dest="set_line", default=None)
+    p_active = sub.add_parser(
+        "active",
+        help="Show active focus (stale-guard), --focus rewrite, or --set scratch",
+    )
+    p_active.add_argument(
+        "--set",
+        dest="set_line",
+        default=None,
+        help="Append dated scratch line (does not refresh focus date)",
+    )
+    p_active.add_argument(
+        "--focus",
+        dest="focus",
+        default=None,
+        help='Rewrite ## Зараз + date (items: "a | b | c" or newlines)',
+    )
+    p_active.add_argument(
+        "--stale-days",
+        type=int,
+        default=None,
+        help="Stale threshold when showing (default 7)",
+    )
 
     sub.add_parser("reindex", help="Rebuild search.json")
     p_unlock = sub.add_parser("unlock", help="Unlock secure cards")
@@ -204,6 +224,13 @@ def dispatch(args: argparse.Namespace) -> int:
 
     if cmd == "status":
         from brain import __version__
+        from brain.active import (
+            DEFAULT_STALE_DAYS,
+            active_path,
+            age_days,
+            is_stale,
+            parse_updated_date,
+        )
         from brain.index import load_index
         from brain.service import ui_is_running, ui_port
 
@@ -215,6 +242,18 @@ def dispatch(args: argparse.Namespace) -> int:
         print(f"cards={len(load_index(root))}")
         print(f"ui_port={port}")
         print(f"ui_running={ui_is_running(port)}")
+        ap = active_path(root)
+        if ap.is_file():
+            text = ap.read_text(encoding="utf-8")
+            updated = parse_updated_date(text)
+            age = age_days(text)
+            print(f"active_updated={updated.isoformat() if updated else '(none)'}")
+            print(f"active_age_days={age if age is not None else '(none)'}")
+            print(f"active_stale={is_stale(text, max_days=DEFAULT_STALE_DAYS)}")
+        else:
+            print("active_updated=(missing)")
+            print("active_age_days=(missing)")
+            print("active_stale=True")
         return 0
 
     if cmd == "doctor":
@@ -346,21 +385,47 @@ def dispatch(args: argparse.Namespace) -> int:
         return 0
 
     if cmd == "active":
+        from brain.active import (
+            DEFAULT_STALE_DAYS,
+            active_path,
+            append_scratch,
+            parse_focus_items,
+            read_active_report,
+            set_focus,
+        )
+
         root = _root(args)
-        path = root / "core" / "active.md"
+        path = active_path(root)
+        if args.focus and args.set_line:
+            raise BrainError("use either --focus or --set, not both")
+        if args.focus:
+            items = parse_focus_items(args.focus)
+            set_focus(path, items)
+            try:
+                from brain.stats import log_activity
+
+                log_activity(root, "active-focus", detail=args.focus[:100])
+            except Exception:
+                pass
+            print("updated active.md focus")
+            print(f"items={len(items)}")
+            return 0
         if args.set_line:
-            text = path.read_text(encoding="utf-8") if path.is_file() else "# Active\n"
-            text += f"\n- {date.today().isoformat()}: {args.set_line}\n"
-            path.write_text(text, encoding="utf-8")
+            append_scratch(path, args.set_line)
             try:
                 from brain.stats import log_activity
 
                 log_activity(root, "active", detail=args.set_line[:100])
             except Exception:
                 pass
-            print("updated active.md")
+            print("updated active.md scratch")
             return 0
-        print(path.read_text(encoding="utf-8") if path.is_file() else "(missing)")
+        max_days = args.stale_days if args.stale_days is not None else DEFAULT_STALE_DAYS
+        text, warn = read_active_report(path, max_days=max_days)
+        if warn:
+            print(warn)
+            print("---")
+        print(text)
         return 0
 
     if cmd == "reindex":

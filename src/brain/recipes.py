@@ -202,10 +202,11 @@ verify: ""
 ---
 # Instructions
 
-1. Skim `core/active.md` only.
-2. If a durable fact appeared — `brain add` or update one card (TL;DR ≤5 lines).
-3. `brain remember` one line: what worked / what to avoid next time.
-4. brain reindex
+1. Skim `core/active.md` only (check STALE / focus date).
+2. If the user already agreed to save — `brain add` or update one card (TL;DR ≤5 lines). If not asked yet — **ask** before writing.
+3. `brain remember` one line: what worked / what to avoid next time (only if user ok or asked).
+4. Refresh focus if still current: `brain active --focus "…"`; else leave a short next-focus and clear noise from Scratch.
+5. brain reindex
 """,
     "token-safe-answer.md": """---
 id: token-safe-answer
