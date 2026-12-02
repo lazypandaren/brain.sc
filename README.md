@@ -88,4 +88,4 @@ Vault data: the folder you choose (often Google Drive).
 
 ## License / contributing
 
-Public repository. Prefer PRs against `main` (branch protection: reviews + status checks when enabled). Keep docs and user-facing repo text in **English**.
+Licensed under the [MIT License](LICENSE). Prefer PRs against `main` (branch protection: reviews + status checks when enabled). Keep docs and user-facing repo text in **English**.
