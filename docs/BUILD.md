@@ -37,17 +37,19 @@ sudo installer -pkg dist/macos/BrainTools-*.pkg -target /
 brain upgrade --pkg /path/to/BrainTools-*.pkg
 ```
 
-Dev hot-patch (no pkg):
+Dev hot-patch (no pkg) — copies all `src/brain/*.py` + UI into the installed tree:
 
 ```bash
-sudo bash scripts/macos/hot-patch-desktop.sh
+sudo bash scripts/macos/hot-patch.sh
+# alias: scripts/macos/hot-patch-desktop.sh → same script
 ```
 
 ## Verify
 
 ```bash
-brain --version    # expect 0.3.0+
+brain --version    # expect 0.5.0+
 brain doctor
+brain active --focus "current work | next"
 brain desktop      # or open Brain.app
 ```
 

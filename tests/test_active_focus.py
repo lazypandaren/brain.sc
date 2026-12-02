@@ -125,6 +125,23 @@ def test_cli_focus_and_status(cfgdir, tmp_path, capsys):
     assert "active_stale=False" in status
 
 
+def test_cli_empty_focus_errors(cfgdir, tmp_path, capsys):
+    root = init_vault(tmp_path / "vault")
+    assert main(["--root", str(root), "active", "--focus", "  | "]) == 1
+    err = capsys.readouterr().err
+    assert "empty --focus" in err
+
+
+def test_status_missing_active_is_stale(cfgdir, tmp_path, capsys):
+    root = init_vault(tmp_path / "vault")
+    (root / "core" / "active.md").unlink(missing_ok=True)
+    assert main(["--root", str(root), "status"]) == 0
+    out = capsys.readouterr().out
+    assert "active_stale=True" in out
+    assert "active_updated=(missing)" in out
+    assert "active_hint=" in out
+
+
 def test_agent_snippets_include_stale_guard():
     for name in (
         "cursor-brain-skill.md",
@@ -134,6 +151,11 @@ def test_agent_snippets_include_stale_guard():
         text = (ROOT / "agents" / "snippets" / name).read_text(encoding="utf-8")
         assert "stale" in text.lower()
         assert "--focus" in text
+        assert "brain active --focus" in text or "--focus" in text
+    cursor = (ROOT / "agents" / "snippets" / "cursor-brain-skill.md").read_text(
+        encoding="utf-8"
+    )
+    assert "Stale-guard" in cursor
 
 
 def test_fresh_within_window():

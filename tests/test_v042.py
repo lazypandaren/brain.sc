@@ -23,11 +23,11 @@ def test_hot_patch_scripts_resolve_purelib_not_hardcoded_312():
     primary = (ROOT / "scripts/macos/hot-patch.sh").read_text(encoding="utf-8")
     assert "sysconfig.get_path" in primary
     assert "python3.12/site-packages" not in primary
+    assert "src/brain/*.py" in primary
     wrapper = (ROOT / "scripts/macos/hot-patch-0.4.1.sh").read_text(encoding="utf-8")
     assert "hot-patch.sh" in wrapper
     desktop = (ROOT / "scripts/macos/hot-patch-desktop.sh").read_text(encoding="utf-8")
-    assert "sysconfig.get_path" in desktop
-    assert "python3.12/site-packages" not in desktop
+    assert "hot-patch.sh" in desktop
 
 
 def test_brain_launcher_resolves_site_packages_dynamically():

@@ -29,6 +29,7 @@ pip install -e ".[dev]"
 brain init "/absolute/path/to/your/Brain_Storage"
 brain search "aws"
 brain get how-to-use-brain
+brain active --focus "current ticket | habit"
 brain ui          # http://127.0.0.1:8765/
 brain desktop     # native window + tray (needs pywebview)
 brain doctor
@@ -53,19 +54,11 @@ sudo installer -pkg dist/macos/BrainTools-*.pkg -target /
 # or: brain upgrade --pkg /path/to/BrainTools-….pkg
 ```
 
-## What’s new in 0.4.0
+## What’s new in 0.5.x
 
-- Obsidian-compatible `[[wiki-links]]` + backlinks
-- Daily notes: `brain daily` / UI Daily button / recipe `daily-note`
-- Graph filters: hubs-only, orphans-only
-
-## What’s new in 0.3.0
-
-- Session wrap prefers **macOS Keychain** (file fallback)
-- UI **write-back**: Remember + Add card from Dashboard
-- **`brain import-topics`** — summary import from topic folders (e.g. project `docs/topics`)
-- Doctor reports UI probe / stuck port / session wrap backend
-- Desktop close→tray hardening (Cocoa lifecycle + HTTP show handoff)
+- Hubs: `brain hub init` / `suggest`, `brain add --hub auto` (hubs ≠ graph degree)
+- Active focus: `brain active --focus`; `--set` is scratch-only; stale-guard in `status` / `doctor` / agent protocol
+- MIT [`LICENSE`](LICENSE); hot-patch copies all `src/brain/*.py` (no allowlist drift)
 
 ## Layout
 

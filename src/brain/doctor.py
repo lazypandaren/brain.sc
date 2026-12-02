@@ -155,6 +155,15 @@ def run_doctor(root: Path | None = None) -> DoctorReport:
     cursor_skill = Path.home() / ".cursor" / "skills" / "brain" / "SKILL.md"
     if cursor_skill.is_file():
         report.info.append(f"cursor_skill={cursor_skill}")
+        try:
+            skill_text = cursor_skill.read_text(encoding="utf-8")
+            if "--focus" not in skill_text or "stale" not in skill_text.lower():
+                report.warn(
+                    "Cursor skill outdated (missing stale-guard / --focus) — "
+                    "run `brain agents install --cursor`"
+                )
+        except OSError as e:
+            report.warn(f"Cursor skill unreadable: {e}")
     else:
         report.warn("Cursor skill missing — run `brain agents install --cursor`")
 

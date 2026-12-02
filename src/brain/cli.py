@@ -247,13 +247,17 @@ def dispatch(args: argparse.Namespace) -> int:
             text = ap.read_text(encoding="utf-8")
             updated = parse_updated_date(text)
             age = age_days(text)
+            stale = is_stale(text, max_days=DEFAULT_STALE_DAYS)
             print(f"active_updated={updated.isoformat() if updated else '(none)'}")
             print(f"active_age_days={age if age is not None else '(none)'}")
-            print(f"active_stale={is_stale(text, max_days=DEFAULT_STALE_DAYS)}")
+            print(f"active_stale={stale}")
+            if stale:
+                print('active_hint=brain active --focus "…"')
         else:
             print("active_updated=(missing)")
             print("active_age_days=(missing)")
             print("active_stale=True")
+            print('active_hint=brain active --focus "…"')
         return 0
 
     if cmd == "doctor":
@@ -400,6 +404,10 @@ def dispatch(args: argparse.Namespace) -> int:
             raise BrainError("use either --focus or --set, not both")
         if args.focus:
             items = parse_focus_items(args.focus)
+            if not items:
+                raise BrainError(
+                    'empty --focus; example: brain active --focus "a | b"'
+                )
             set_focus(path, items)
             try:
                 from brain.stats import log_activity

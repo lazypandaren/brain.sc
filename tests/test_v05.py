@@ -95,11 +95,18 @@ def test_desktop_split_modules_import():
     assert callable(dstate.desk_log)
 
 
-def test_hot_patch_sh_uses_sysconfig():
+def test_hot_patch_copies_all_package_py():
     text = (ROOT / "scripts" / "macos" / "hot-patch.sh").read_text(encoding="utf-8")
     assert "sysconfig.get_path" in text
     assert "python3.12/site-packages" not in text
-    assert "hubs.py" in text
+    assert "src/brain/*.py" in text
+    assert "desktop.py desktop_cocoa" not in text
+
+
+def test_mit_license_present():
+    lic = (ROOT / "LICENSE").read_text(encoding="utf-8")
+    assert lic.startswith("MIT License")
+    assert "LICENSE" in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
 
 
 def test_sign_script_skips_without_identity():
