@@ -16,7 +16,8 @@ from brain.vault import init_vault
 @pytest.fixture
 def server(tmp_path, monkeypatch):
     root = init_vault(tmp_path / "vault")
-    monkeypatch.setattr(BrainHandler, "root", root)
+    # BrainHandler.root is only annotated until run_ui() sets it.
+    monkeypatch.setattr(BrainHandler, "root", root, raising=False)
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), BrainHandler)
     thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     thread.start()
