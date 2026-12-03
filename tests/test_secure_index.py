@@ -69,6 +69,21 @@ def test_unlocked_search_still_finds_secure_card_in_memory(tmp_path):
     assert "quartz-heron-7" not in locked["tldr"]
 
 
+def test_catalog_command_writes_no_secure_plaintext(tmp_path, capsys):
+    """`brain catalog` rewrites index/catalog.md on its own, outside rebuild_index."""
+    from brain.cli import main
+
+    root = _secure_vault(tmp_path)  # still unlocked from init
+    assert main(["--root", str(root), "catalog"]) == 0
+    printed = capsys.readouterr().out
+    on_disk = (root / "index" / "catalog.md").read_text(encoding="utf-8")
+    for text in (printed, on_disk):
+        for secret in (SECRET_TITLE, SECRET_TAG, "quartz-heron-7"):
+            assert secret not in text
+        assert "`prod-db`" in text
+    lock()
+
+
 def test_leaky_index_from_older_version_self_heals(tmp_path):
     root = _secure_vault(tmp_path)
     rebuild_index(root)
