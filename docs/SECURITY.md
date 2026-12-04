@@ -18,6 +18,7 @@
 - HTTP binds **127.0.0.1 only**
 - No password in access logs for `/api/unlock`
 - Path traversal blocked for static files and vault joins
+- `POST` requires `Content-Type: application/json` and, when a browser sends `Origin`, the UI's own loopback origin and port (CSRF: a web page cannot write cards or change settings)
 
 ## Agent policy
 
@@ -31,3 +32,4 @@
 - [ ] Wrong password / truncated ciphertext → CryptoError
 - [ ] `brain doctor` clean on fresh init
 - [ ] UI not listening on `0.0.0.0`
+- [ ] Cross-site `POST` (foreign `Origin` or non-JSON body) → 403/415, nothing written

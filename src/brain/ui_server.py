@@ -92,6 +92,42 @@ class BrainHandler(BaseHTTPRequestHandler):
         self._json(403, {"error": "forbidden host"})
         return True
 
+    def _origin_ok(self) -> bool:
+        """Browsers send Origin on cross-site POSTs; only our own loopback origin may write."""
+        origin = (self.headers.get("Origin") or "").strip().lower()
+        if not origin:
+            # Non-browser clients (CLI, desktop show handoff) send no Origin.
+            return True
+        parsed = urllib.parse.urlsplit(origin)
+        if parsed.scheme != "http":
+            return False
+        if (parsed.hostname or "") not in {"127.0.0.1", "localhost", "::1"}:
+            return False
+        try:
+            port = parsed.port or 80
+        except ValueError:
+            return False
+        # Same port as this server: another local web app must not write either.
+        return port == self.server.server_address[1]
+
+    def _reject_cross_site_post(self) -> bool:
+        """CSRF guard for state-changing requests.
+
+        The Host check stops DNS rebinding but not a cross-site form or
+        ``fetch(..., {mode: "no-cors"})`` aimed at 127.0.0.1: those carry a
+        valid Host. Requiring ``application/json`` forces a CORS preflight,
+        which this server never answers, and the Origin check covers browsers
+        that skip the preflight.
+        """
+        if not self._origin_ok():
+            self._json(403, {"error": "forbidden origin"})
+            return True
+        ctype = (self.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+        if ctype != "application/json":
+            self._json(415, {"error": "Content-Type must be application/json"})
+            return True
+        return False
+
     def _json(self, code: int, obj: Any) -> None:
         data = json.dumps(obj, ensure_ascii=False).encode("utf-8")
         self.send_response(code)
@@ -263,6 +299,8 @@ class BrainHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         if self._reject_bad_host():
+            return
+        if self._reject_cross_site_post():
             return
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
