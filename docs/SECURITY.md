@@ -12,6 +12,7 @@
 - Cipher: AES-256-GCM, magic `BRN1`, random nonce per file
 - Salt in vault `config.yaml` (not secret); verifier ciphertext proves password
 - Session: key wrapped with machine-local `.machine_key` under `~/.config/brain/`, TTL from config
+- Index files (`index/search.json`, `catalog.md`, `map.md`) hold only the slug of a secure card, even while unlocked; decrypted titles, tags and TL;DRs exist in memory only
 
 ## UI / network
 
@@ -29,6 +30,7 @@
 ## Checklist before release changes
 
 - [ ] No plaintext secure after `add --secure` / after `lock`
+- [ ] No secure title / tags / TL;DR in `index/` after an unlocked reindex
 - [ ] Wrong password / truncated ciphertext → CryptoError
 - [ ] `brain doctor` clean on fresh init
 - [ ] UI not listening on `0.0.0.0`

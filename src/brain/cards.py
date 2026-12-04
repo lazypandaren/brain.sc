@@ -102,8 +102,61 @@ def card_path(root: Path, slug: str, *, secure: bool) -> Path:
     return safe_join(root, "cards", f"{slug}.md")
 
 
+SECURE_TLDR_PLACEHOLDER = "[secure — unlock to view]"
+
+
+def secure_placeholder_meta(slug: str) -> dict[str, Any]:
+    """What a secure card may reveal without the key: its slug (already the filename)."""
+    return {
+        "id": slug,
+        "title": slug,
+        "tags": [],
+        "tldr": SECURE_TLDR_PLACEHOLDER,
+        "links": [],
+        "secure": True,
+    }
+
+
+def redact_secure_meta(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Replace decrypted secure metadata with placeholders before anything is written to disk."""
+    return [secure_placeholder_meta(c["id"]) if c.get("secure") else c for c in items]
+
+
+def list_secure_meta(root: Path) -> list[dict[str, Any]]:
+    """Secure cards only: decrypted metadata when unlocked, placeholders otherwise. In memory only."""
+    items: list[dict[str, Any]] = []
+    secure_dir = root / "secure"
+    if not secure_dir.is_dir():
+        return items
+    key = None
+    try:
+        if is_unlocked():
+            key = get_session_key()
+    except LockedError:
+        key = None
+    for p in sorted(secure_dir.glob("*.md.enc")):
+        slug = p.name[: -len(".md.enc")]
+        try:
+            slug = validate_slug(slug)
+        except Exception:
+            continue
+        if key is not None:
+            try:
+                raw = decrypt(p.read_bytes(), key)
+                card = parse_card(raw.decode("utf-8"), path=p, secure=True)
+                items.append(_meta(card))
+                continue
+            except Exception:
+                pass
+        items.append(secure_placeholder_meta(slug))
+    return items
+
+
 def list_card_meta(root: Path) -> list[dict[str, Any]]:
-    """Metadata for index: plaintext cards + secure (decrypt once per reindex when unlocked)."""
+    """In-memory metadata: plaintext cards + secure (decrypted only when unlocked).
+
+    Never persist this list as-is; use ``redact_secure_meta`` first.
+    """
     items: list[dict[str, Any]] = []
     cards_dir = root / "cards"
     if cards_dir.is_dir():
@@ -113,38 +166,7 @@ def list_card_meta(root: Path) -> list[dict[str, Any]]:
                 items.append(_meta(card))
             except Exception:
                 continue
-    secure_dir = root / "secure"
-    if secure_dir.is_dir():
-        key = None
-        try:
-            if is_unlocked():
-                key = get_session_key()
-        except LockedError:
-            key = None
-        for p in sorted(secure_dir.glob("*.md.enc")):
-            slug = p.name[: -len(".md.enc")]
-            try:
-                slug = validate_slug(slug)
-            except Exception:
-                continue
-            if key is not None:
-                try:
-                    raw = decrypt(p.read_bytes(), key)
-                    card = parse_card(raw.decode("utf-8"), path=p, secure=True)
-                    items.append(_meta(card))
-                    continue
-                except Exception:
-                    pass
-            items.append(
-                {
-                    "id": slug,
-                    "title": slug,
-                    "tags": [],
-                    "tldr": "[secure — unlock to view]",
-                    "links": [],
-                    "secure": True,
-                }
-            )
+    items.extend(list_secure_meta(root))
     return items
 
 

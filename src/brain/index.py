@@ -7,7 +7,12 @@ import re
 from pathlib import Path
 from typing import Any
 
-from brain.cards import list_card_meta
+from brain.cards import (
+    SECURE_TLDR_PLACEHOLDER,
+    list_card_meta,
+    list_secure_meta,
+    redact_secure_meta,
+)
 from brain.paths import atomic_write_text
 
 
@@ -16,8 +21,14 @@ def index_path(root: Path) -> Path:
 
 
 def rebuild_index(root: Path) -> list[dict[str, Any]]:
+    """Rebuild index files on disk and return the in-memory card list.
+
+    The vault is synced (often to Google Drive), so the files written here hold
+    only placeholders for secure cards, even while the vault is unlocked.
+    """
     items = list_card_meta(root)
-    payload = {"version": 1, "cards": items}
+    on_disk = redact_secure_meta(items)
+    payload = {"version": 1, "cards": on_disk}
     path = index_path(root)
     path.parent.mkdir(parents=True, exist_ok=True)
     atomic_write_text(
@@ -25,12 +36,26 @@ def rebuild_index(root: Path) -> list[dict[str, Any]]:
         json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
         mode=0o644,
     )
-    _write_map_md(root, items)
+    _write_map_md(root, on_disk)
     # Lean agent catalog (token-cheap)
     from brain.recipes import write_catalog
 
-    write_catalog(root, items)
+    write_catalog(root, on_disk)
     return items
+
+
+def _leaks_secure(cards: list[dict[str, Any]]) -> bool:
+    """True if an index written by an older version holds decrypted secure metadata."""
+    return any(
+        c.get("secure")
+        and (
+            c.get("tldr") != SECURE_TLDR_PLACEHOLDER
+            or c.get("title") != c.get("id")
+            or c.get("tags")
+            or c.get("links")
+        )
+        for c in cards
+    )
 
 
 def load_index(root: Path) -> list[dict[str, Any]]:
@@ -38,7 +63,15 @@ def load_index(root: Path) -> list[dict[str, Any]]:
     if not path.is_file():
         return rebuild_index(root)
     data = json.loads(path.read_text(encoding="utf-8"))
-    return list(data.get("cards") or [])
+    cards = list(data.get("cards") or [])
+    if _leaks_secure(cards):
+        # Self-heal indexes written before secure metadata was redacted.
+        return rebuild_index(root)
+    if not any(c.get("secure") for c in cards):
+        return cards
+    # Unlocked: restore secure metadata in memory only (placeholders when locked).
+    secure = {c["id"]: c for c in list_secure_meta(root)}
+    return [secure.get(c.get("id"), c) if c.get("secure") else c for c in cards]
 
 
 def _tokenize(q: str) -> list[str]:

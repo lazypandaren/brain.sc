@@ -10,7 +10,7 @@ from typing import Any
 
 import yaml
 
-from brain.cards import FRONTMATTER_RE, list_card_meta
+from brain.cards import FRONTMATTER_RE, list_card_meta, redact_secure_meta
 from brain.doctor import run_doctor
 from brain.errors import BrainError, NotFoundError
 from brain.paths import atomic_write_text, safe_join, validate_slug
@@ -30,8 +30,12 @@ class Recipe:
 
 
 def write_catalog(root: Path, items: list[dict[str, Any]] | None = None) -> Path:
-    """Ultra-lean catalog for agents: one line per card (minimal tokens)."""
-    items = items if items is not None else list_card_meta(root)
+    """Ultra-lean catalog for agents: one line per card (minimal tokens).
+
+    The catalog is a synced file, so secure cards are always written as
+    placeholders here, whatever the caller passes and even while unlocked.
+    """
+    items = redact_secure_meta(items if items is not None else list_card_meta(root))
     lines = [
         "# Catalog (read this instead of scanning cards/)",
         "",
